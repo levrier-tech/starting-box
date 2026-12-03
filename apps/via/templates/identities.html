@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ t.identities_title }}{% endblock %}
+{% block main %}
+<h1>{{ t.identities_title }}</h1>
+{% if named -%}
+<p class="lead">{{ t.identities_lead }}</p>
+{%- else -%}
+<p class="lead">{{ t.identities_one_only }}</p>
+{%- endif %}
+<ul class="identities">
+  {%- for identity in identities %}
+  <li class="identity">
+    <span class="identity__disc identity__disc--{{ identity.color }}" aria-hidden="true">{{ identity.initial }}</span>
+    <span class="identity__name">{{ identity.name }}</span>
+  </li>
+  {%- endfor %}
+</ul>
+<form method="post" action="{{ crate::web::LOGOUT_PATH }}">
+  <button class="button button--quiet" type="submit">{{ t.sign_out }}</button>
+</form>
+{% endblock %}
