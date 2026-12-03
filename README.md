@@ -9,6 +9,28 @@ definition of everything that then runs on it.
 **It is in the making: there is nothing to install yet.** The
 [design](docs/design.md) says where it is going.
 
+## What exists
+
+The installer can check that a machine has what the installation will need.
+It changes nothing on the machine. See [Configuration](docs/configuration.md).
+
+```sh
+cd installer
+cargo run -- check --config ../docs/examples/config.toml
+```
+
+## Working on it
+
+The installer is a Rust program in `installer/`; the toolchain is pinned in
+`rust-toolchain.toml`.
+
+```sh
+cd installer
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
 ## Licence
 
 [AGPL-3.0-or-later](LICENSE).
