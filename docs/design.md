@@ -47,6 +47,9 @@ stops. It does not pick a package manager on behalf of the machine's owner.
 The aim is to need almost nothing on the host: k3s is a single binary, and
 everything else runs inside the cluster.
 
+The installer itself is downloaded ready to run: one static binary per
+processor, the same file for every Linux. Nothing is compiled on the machine.
+
 ### Where the data goes is a question
 
 All data lives under one directory, chosen at installation, so that it can sit

@@ -19,6 +19,15 @@ cd installer
 cargo run -- check --config ../docs/examples/config.toml
 ```
 
+## Releases
+
+Nobody compiles the installer on the machine they install. A tag `vX.Y.Z`
+publishes one static binary per processor (`starting-box-x86_64-linux`,
+`starting-box-aarch64-linux`) and a `SHA256SUMS` file; the same files are built
+and run on a set of distributions for every pull request.
+
+No release has been published yet.
+
 ## Working on it
 
 The installer is a Rust program in `installer/`; the toolchain is pinned in
