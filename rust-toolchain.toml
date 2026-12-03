@@ -1,3 +1,6 @@
 [toolchain]
 channel = "1.85.1"
 components = ["clippy", "rustfmt"]
+# The installer is released as one static binary per processor: these targets
+# link no library of the system, so the same file runs on every Linux.
+targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]

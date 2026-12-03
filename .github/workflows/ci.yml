@@ -44,13 +44,17 @@ jobs:
       - name: Check the runner itself
         run: ./target/release/starting-box check --config ../docs/examples/config.toml
 
+  binaries:
+    name: Binaries
+    uses: ./.github/workflows/binaries.yml
+
   required:
     # A ruleset of `main` can require a check of this name, and only this one:
     # it is green when every job above is (a job that did not have to run
     # counts), so that adding a job here never means editing the ruleset.
     name: Required checks passed
     if: always()
-    needs: [installer]
+    needs: [installer, binaries]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
