@@ -15,8 +15,9 @@ The installer has two commands. See [Configuration](docs/configuration.md).
 
 - `check` says whether a machine has what the installation needs, and changes
   nothing on it.
-- `apply` installs k3s, the small Kubernetes that the services will run in.
-  No service of Lévrier is installed yet.
+- `apply` installs k3s, the small Kubernetes that the services will run in,
+  and Flux, which will keep them up to date. No service of Lévrier is
+  installed yet.
 
 ```sh
 cd installer

@@ -53,7 +53,8 @@ after a step failed, or the run was interrupted, the next run takes it up
 where it stopped.
 
 For now it installs [k3s](https://k3s.io), the small Kubernetes that the
-services run in, and no service yet:
+services run in, and [Flux](https://fluxcd.io), which will read a repository
+and apply what changes there. No service yet, and nothing for Flux to read:
 
 | What                         | Where                             |
 | ---------------------------- | --------------------------------- |
@@ -61,11 +62,17 @@ services run in, and no service yet:
 | k3s `v1.37.3+k3s1`           | `/usr/local/bin/k3s`              |
 | Its configuration            | `/etc/rancher/k3s/config.yaml`    |
 | Its service, started at boot | `/etc/systemd/system/k3s.service` |
+| Flux `v2.10.1`               | The `flux-system` namespace       |
 | The installer's own notes    | `/var/lib/starting-box/`          |
 
-k3s is downloaded from its release on GitHub, and installed only if it is, bit
-for bit, the file this version of the installer expects. The two files it is
-given are written whole each time: change `config.toml`, not them.
+k3s and the manifest of Flux are downloaded from their releases on GitHub, and
+installed only if they are, bit for bit, the files this version of the
+installer expects. The two files k3s is given are written whole each time:
+change `config.toml`, not them.
+
+Of Flux, four controllers run: the ones that read a repository, apply it,
+install charts and send alerts. Each image is pinned by its digest. What the
+cluster was given is kept in `/var/lib/starting-box/flux.yaml`.
 
 ### Where the data is
 
