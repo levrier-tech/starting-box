@@ -1,8 +1,8 @@
 name: Binaries
 
 # Builds the installer as one static binary per processor, runs each on a set
-# of distributions, and keeps the files as artifacts. Nobody compiles the
-# installer on the machine they install: this is what they download.
+# of distributions, and keeps the files as artifacts. These are the files
+# people download.
 #
 # Called by ci.yml on every pull request, and by release.yml when a version
 # is tagged.

@@ -21,10 +21,10 @@ cargo run -- check --config ../docs/examples/config.toml
 
 ## Releases
 
-Nobody compiles the installer on the machine they install. A tag `vX.Y.Z`
-publishes one static binary per processor (`starting-box-x86_64-linux`,
-`starting-box-aarch64-linux`) and a `SHA256SUMS` file; the same files are built
-and run on a set of distributions for every pull request.
+A tag `vX.Y.Z` publishes the installer as one static binary per processor
+(`starting-box-x86_64-linux`, `starting-box-aarch64-linux`), which runs on any
+Linux, and a `SHA256SUMS` file. The same files are built, and run on a set of
+distributions, for every pull request.
 
 No release has been published yet.
 
