@@ -188,13 +188,87 @@ jobs:
           systemctl status k3s.service --no-pager || true
           sudo journalctl --unit k3s.service --no-pager --lines 300 || true
 
+  via:
+    name: "via: format, lint, test"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/via
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+  via-image:
+    name: "via: image (${{ matrix.arch }})"
+    # Each processor on a runner of its own kind: the image is built as it
+    # will be published, and started.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: docker build --tag via:ci apps/via
+
+      - name: The image holds the program and nothing else
+        run: |
+          docker create --name content via:ci
+          docker export content | tar -t | sort > content.txt
+          cat content.txt
+          # Besides the program and its data directory, only what Docker
+          # itself puts in every container.
+          unexpected=$(grep -v -E '^(via|data/|\.dockerenv|dev/.*|etc/.*|proc/|sys/)$' content.txt || true)
+          if [ -n "$unexpected" ]; then
+            echo "::error::Not expected in the image: $unexpected"
+            exit 1
+          fi
+
+      - name: Start it and ask for a page
+        run: |
+          printf 'ci-secret' > client-secret
+          docker run --detach --name via --publish 127.0.0.1:8080:8080 \
+            --read-only --cap-drop ALL \
+            --volume "$PWD/client-secret:/run/secrets/client:ro" \
+            --tmpfs /data:uid=65534,gid=65534 \
+            --env VIA_PUBLIC_URL=http://localhost:8080 \
+            --env VIA_ISSUER=http://localhost:9 \
+            --env VIA_CLIENT_ID=ci \
+            --env VIA_CLIENT_SECRET_FILE=/run/secrets/client \
+            via:ci
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8080/healthz
+          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep 'Sign in to Lévrier'
+          docker logs via
+          # It stops when asked, without being killed.
+          docker stop --time 10 via
+          test "$(docker inspect --format '{{.State.ExitCode}}' via)" = 0
+
   required:
     # A ruleset of `main` can require a check of this name, and only this one:
     # it is green when every job above is (a job that did not have to run
     # counts), so that adding a job here never means editing the ruleset.
     name: Required checks passed
     if: always()
-    needs: [installer, binaries, apply]
+    needs: [installer, binaries, apply, via, via-image]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
