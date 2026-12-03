@@ -11,8 +11,12 @@ definition of everything that then runs on it.
 
 ## What exists
 
-The installer can check that a machine has what the installation will need.
-It changes nothing on the machine. See [Configuration](docs/configuration.md).
+The installer has two commands. See [Configuration](docs/configuration.md).
+
+- `check` says whether a machine has what the installation needs, and changes
+  nothing on it.
+- `apply` installs k3s, the small Kubernetes that the services will run in.
+  No service of Lévrier is installed yet.
 
 ```sh
 cd installer

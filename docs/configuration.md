@@ -36,3 +36,69 @@ What it looks at:
 
 It exits with 0 when everything is there, 1 when a requirement is not met, and
 2 when the command line or the configuration cannot be understood.
+
+## Applying it
+
+```sh
+sudo starting-box apply --config config.toml
+```
+
+`apply` puts in place what the configuration describes, one step at a time,
+and says what each step does. It runs the checks first: on a machine that
+lacks something it changes nothing.
+
+Each step looks at what is already there. Running `apply` again changes
+nothing; running it after editing the file changes only what differs; and
+after a step failed, or the run was interrupted, the next run takes it up
+where it stopped.
+
+For now it installs [k3s](https://k3s.io), the small Kubernetes that the
+services run in, and no service yet:
+
+| What                         | Where                             |
+| ---------------------------- | --------------------------------- |
+| The data directory           | `data_dir`                        |
+| k3s `v1.37.3+k3s1`           | `/usr/local/bin/k3s`              |
+| Its configuration            | `/etc/rancher/k3s/config.yaml`    |
+| Its service, started at boot | `/etc/systemd/system/k3s.service` |
+| The installer's own notes    | `/var/lib/starting-box/`          |
+
+k3s is downloaded from its release on GitHub, and installed only if it is, bit
+for bit, the file this version of the installer expects. The two files it is
+given are written whole each time: change `config.toml`, not them.
+
+### Where the data is
+
+| Under `data_dir` | What                                              |
+| ---------------- | ------------------------------------------------- |
+| `k3s/`           | The state of the cluster, and its images          |
+| `volumes/`       | What each service keeps, one directory per volume |
+
+What the cluster stores as secrets is encrypted on the disk. Outside
+`data_dir`, k3s only keeps what it can rebuild: the files of running
+containers, in `/var/lib/kubelet`, `/var/lib/cni` and `/run/k3s`.
+
+`k3s kubectl` works as it is. `k3s secrets-encrypt` has to be told where the
+data is: `k3s secrets-encrypt status --data-dir <data_dir>/k3s`.
+
+### What listens on the network
+
+k3s is installed without its proxy and its load balancer: nothing listens on
+ports 80 and 443. It opens three ports on every address of the machine, which
+only the machine itself needs to reach:
+
+| Port      | What                                               |
+| --------- | -------------------------------------------------- |
+| 6443/tcp  | The API of the cluster, which asks for credentials |
+| 10250/tcp | The agent that runs the containers, which does too |
+| 8472/udp  | The network between containers                     |
+
+`apply` does not configure a firewall. On a machine that is reachable from a
+network you do not trust, close these three ports to it.
+
+### How it ends
+
+`apply` exits with 0 when everything is in place, 1 when the machine lacks
+something, 2 when the command line or the configuration cannot be understood
+or when it is not run as root, and 3 when a step failed. What the steps before
+it put in place stays.
