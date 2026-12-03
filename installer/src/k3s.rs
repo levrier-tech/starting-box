@@ -9,7 +9,8 @@ use std::time::Duration;
 
 use crate::apply::Step;
 use crate::config::Config;
-use crate::machine::Machine;
+use crate::fetch;
+use crate::machine::{Machine, Output};
 
 /// The release installed. Moving to another one is changing this and the
 /// checksums below, taken from the `sha256sum-<arch>.txt` files of the
@@ -38,6 +39,13 @@ const RELEASES: [Release; 2] = [
 ];
 
 const PROGRAM: &str = "/usr/local/bin/k3s";
+
+/// Runs `kubectl`, the command that talks to the cluster, as k3s carries it.
+pub fn kubectl(machine: &dyn Machine, arguments: &[&str]) -> Result<Output, String> {
+    let mut all = vec!["kubectl"];
+    all.extend_from_slice(arguments);
+    machine.run(PROGRAM, &all)
+}
 const CONFIGURATION: &str = "/etc/rancher/k3s/config.yaml";
 const UNIT: &str = "/etc/systemd/system/k3s.service";
 const SERVICE: &str = "k3s.service";
@@ -191,7 +199,7 @@ impl Step for Program {
         if !machine.exists(program) {
             return Ok(Some("not installed".to_owned()));
         }
-        Ok((sha256(machine, program)? != self.sha256)
+        Ok((fetch::checksum(machine, program)? != self.sha256)
             .then(|| "another version is installed".to_owned()))
     }
 
@@ -200,58 +208,11 @@ impl Step for Program {
         let download = program.with_file_name(".k3s.starting-box");
         machine.remove(Path::new(STARTED))?;
         machine.create_dir(program.parent().unwrap_or(Path::new("/")))?;
-        let downloaded = machine
-            .run(
-                "curl",
-                &[
-                    "--fail",
-                    "--location",
-                    "--silent",
-                    "--show-error",
-                    // A release is served over https, wherever it redirects.
-                    "--proto",
-                    "=https",
-                    "--proto-redir",
-                    "=https",
-                    "--output",
-                    &download.to_string_lossy(),
-                    &self.url,
-                ],
-            )?
-            .success()
-            .map_err(|reason| format!("cannot download {}: {reason}", self.url));
         // What was downloaded becomes the program only if it is, bit for
         // bit, the release this installer was written for.
-        let verified = downloaded.and_then(|_| {
-            let found = sha256(machine, &download)?;
-            if found == self.sha256 {
-                Ok(())
-            } else {
-                Err(format!(
-                    "{} is not the file expected: its checksum is {found}, not {}. Nothing was installed.",
-                    self.url, self.sha256
-                ))
-            }
-        });
-        if let Err(reason) = verified {
-            machine.remove(&download)?;
-            return Err(reason);
-        }
+        fetch::verified(machine, &self.url, self.sha256, &download)?;
         machine.put_in_place(&download, program, 0o755)
     }
-}
-
-/// The SHA-256 of a file, as `sha256sum` prints it.
-fn sha256(machine: &dyn Machine, path: &Path) -> Result<String, String> {
-    let printed = machine
-        .run("sha256sum", &[&path.to_string_lossy()])?
-        .success()
-        .map_err(|reason| format!("cannot read the checksum of {}: {reason}", path.display()))?;
-    printed
-        .split_whitespace()
-        .next()
-        .map(str::to_owned)
-        .ok_or_else(|| format!("sha256sum printed nothing for {}", path.display()))
 }
 
 /// A file the service reads when it starts, written whole.
@@ -335,10 +296,9 @@ impl Step for Service {
             if attempt > 0 {
                 machine.pause(READY_EVERY);
             }
-            let ready = machine.run(
-                PROGRAM,
+            let ready = kubectl(
+                machine,
                 &[
-                    "kubectl",
                     "wait",
                     "--for=condition=Ready",
                     "node",
@@ -366,7 +326,6 @@ mod tests {
     use super::*;
     use crate::apply::{self, Summary};
     use crate::host::Host;
-    use crate::machine::Output;
     use crate::machine::fake::{FakeMachine, error, ok};
 
     const X86_64: &str = "08ff1663d3e1aa392785c3d8928a33b296ccb6753037e00b490ce35a9810ec3c";

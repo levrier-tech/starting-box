@@ -3,6 +3,7 @@
 mod apply;
 mod check;
 mod config;
+mod fetch;
 mod host;
 mod k3s;
 mod machine;
