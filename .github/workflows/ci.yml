@@ -48,13 +48,153 @@ jobs:
     name: Binaries
     uses: ./.github/workflows/binaries.yml
 
+  apply:
+    # A runner is a real machine with systemd, of each processor: the whole
+    # installation is replayed on it, twice.
+    name: "Apply on a machine: ${{ matrix.arch }}"
+    needs: binaries
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      CONFIG: docs/examples/config.toml
+      DATA_DIR: /srv/levrier
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: starting-box-${{ matrix.arch }}-linux
+
+      - name: Make the installer runnable
+        run: |
+          mv "starting-box-${{ matrix.arch }}-linux" starting-box
+          chmod +x starting-box
+          grep -q "^data_dir = \"$DATA_DIR\"$" "$CONFIG"
+
+      - name: It refuses to change the system without being root
+        run: |
+          status=0
+          ./starting-box apply --config "$CONFIG" || status=$?
+          test "$status" -eq 2
+          test ! -e /usr/local/bin/k3s
+
+      - name: Apply
+        run: sudo ./starting-box apply --config "$CONFIG"
+
+      - name: A second run changes nothing
+        run: |
+          before=$(systemctl show k3s.service --property=ActiveEnterTimestampMonotonic)
+          sudo ./starting-box apply --config "$CONFIG" | tee second.txt
+          if grep -Eq '^  (to do|done) ' second.txt; then
+            echo "::error::The second run changed something."
+            exit 1
+          fi
+          test "$(grep -c '^  in place ' second.txt)" -eq 5
+          after=$(systemctl show k3s.service --property=ActiveEnterTimestampMonotonic)
+          test "$before" = "$after"
+
+      - name: The node is ready, and the cluster starts at boot
+        run: |
+          sudo k3s kubectl get nodes --output wide
+          sudo k3s kubectl wait --for=condition=Ready node --all --timeout=60s
+          test "$(systemctl is-enabled k3s.service)" = enabled
+          # k3s creates what it runs itself a moment after the node is ready.
+          timeout 120 sh -c 'until sudo k3s kubectl --namespace kube-system get deployment coredns local-path-provisioner >/dev/null 2>&1; do sleep 2; done'
+          sudo k3s kubectl --namespace kube-system rollout status deployment/coredns --timeout=300s
+          sudo k3s kubectl --namespace kube-system rollout status deployment/local-path-provisioner --timeout=300s
+
+      - name: What the cluster stores as secrets is encrypted
+        run: |
+          sudo k3s secrets-encrypt status --data-dir "$DATA_DIR/k3s" | tee status.txt
+          grep -q '^Encryption Status: Enabled' status.txt
+
+      - name: Ports 80 and 443 stay closed
+        run: |
+          sudo k3s kubectl get pods --all-namespaces
+          sudo ss --no-header --listening --tcp --udp --numeric --processes
+          listening=$(sudo ss --no-header --listening --tcp --numeric '( sport = :80 or sport = :443 )')
+          if [ -n "$listening" ]; then
+            echo "::error::Something listens on port 80 or 443."
+            echo "$listening"
+            exit 1
+          fi
+          if sudo k3s kubectl get pods --all-namespaces | grep -Eq 'traefik|svclb'; then
+            echo "::error::The proxy or the load balancer of k3s was started."
+            exit 1
+          fi
+
+      - name: A volume of a service lands under the data directory
+        run: |
+          sudo k3s kubectl apply --filename - <<'YAML'
+          apiVersion: v1
+          kind: PersistentVolumeClaim
+          metadata:
+            name: probe
+          spec:
+            accessModes: [ReadWriteOnce]
+            resources:
+              requests:
+                storage: 1Mi
+          ---
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: probe
+          spec:
+            restartPolicy: Never
+            containers:
+              - name: probe
+                # 1.37, the image the binaries are run on.
+                image: busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: [sh, -c, "echo kept > /volume/probe"]
+                volumeMounts:
+                  - name: volume
+                    mountPath: /volume
+            volumes:
+              - name: volume
+                persistentVolumeClaim:
+                  claimName: probe
+          YAML
+          sudo k3s kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/probe --timeout=300s
+          found=$(sudo find "$DATA_DIR/volumes" -name probe -type f)
+          echo "$found"
+          test "$(sudo cat "$found")" = kept
+
+      - name: Where k3s keeps what
+        if: always()
+        run: |
+          sudo ls -la "$DATA_DIR" "$DATA_DIR/k3s" || true
+          sudo du --summarize --human-readable "$DATA_DIR"/* || true
+          for dir in /var/lib/rancher /var/lib/kubelet /var/lib/cni /etc/rancher /run/k3s /var/lib/starting-box; do
+            if sudo test -e "$dir"; then sudo du --summarize --human-readable "$dir"; else echo "no $dir"; fi
+          done
+          sudo test -d "$DATA_DIR/k3s/server"
+          sudo test -d "$DATA_DIR/k3s/agent"
+          sudo test ! -e /var/lib/rancher
+
+      - name: What the service said, when something failed
+        if: failure()
+        run: |
+          systemctl status k3s.service --no-pager || true
+          sudo journalctl --unit k3s.service --no-pager --lines 300 || true
+
   required:
     # A ruleset of `main` can require a check of this name, and only this one:
     # it is green when every job above is (a job that did not have to run
     # counts), so that adding a job here never means editing the ruleset.
     name: Required checks passed
     if: always()
-    needs: [installer, binaries]
+    needs: [installer, binaries, apply]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
