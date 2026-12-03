@@ -1,0 +1,21 @@
+name: Conventional Commits
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Commit messages follow conventional commits + gitmoji
+    runs-on: ubuntu-latest
+    steps:
+      # The action does its own checkout (fetch-depth 0) by default, and reads
+      # the allowed scopes from scopes.json.
+      - uses: helpers4/action/conventional-commits@6fddd178620e7325d446a246c38a44f979569fc4 # main @ 2026-07-29
+        with:
+          pr-comment: "none"
