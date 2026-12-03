@@ -1,0 +1,13 @@
+{
+  "conventionalCommits.scopes": [
+    "installer",
+    "infra",
+    "apps",
+    "backup",
+    "telemetry",
+    "ci",
+    "deps",
+    "ai",
+    "docs"
+  ]
+}
