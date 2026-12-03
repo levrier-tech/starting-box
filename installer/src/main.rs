@@ -4,6 +4,7 @@ mod apply;
 mod check;
 mod config;
 mod fetch;
+mod flux;
 mod host;
 mod k3s;
 mod machine;
@@ -111,13 +112,14 @@ fn apply(path: &Path) -> ExitCode {
         return ExitCode::from(EXIT_UNMET);
     }
 
-    let steps = match k3s::steps(&config, &machine.arch()) {
+    let mut steps = match k3s::steps(&config, &machine.arch()) {
         Ok(steps) => steps,
         Err(error) => {
             eprintln!("starting-box: {error}");
             return ExitCode::from(EXIT_FAILED);
         }
     };
+    steps.extend(flux::steps());
     println!("Applying {} to this machine\n", path.display());
     match apply::run(&machine, &steps, &mut |line| println!("{line}")) {
         Ok(summary) if summary.done == 0 => {
