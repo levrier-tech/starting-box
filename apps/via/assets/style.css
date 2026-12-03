@@ -1,0 +1,236 @@
+/*
+ * The colours of Lévrier, as on levrier.tech: night blue and fawn, on paper
+ * by day and on night blue by night, following the system's setting. Text
+ * colours reach 7:1 on their background (WCAG AAA) in both.
+ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f6f3ec;
+  --surface: #fcfbf7;
+  --ink: #0b2238;
+  --body: #253b52;
+  --muted: #364a5f;
+  --frame: #6f7f8e;
+  --line: #d9d5cb;
+  --focus: #7a3604;
+  --cta-bg: #0b2238;
+  --cta-ink: #f6f3ec;
+  --cta-hover: #17385a;
+  --mark-body: #0e2a47;
+  --mark-accent: #d9772a;
+
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-text: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --bg: #07141f;
+    --surface: #0b1e2e;
+    --ink: #f4f1ea;
+    --body: #cfdae3;
+    --muted: #a9bdcc;
+    --frame: #5e86a6;
+    --line: #1f3b53;
+    --focus: #f2a766;
+    --cta-bg: #f2a766;
+    --cta-ink: #07141f;
+    --cta-hover: #f7bd8a;
+    --mark-body: #e6eef3;
+    --mark-accent: #f0a462;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--body);
+  font-family: var(--font-text);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.top,
+.page {
+  width: min(100% - 2.5rem, 40rem);
+  margin-inline: auto;
+}
+
+.top {
+  padding-block: 1.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mark {
+  width: 3.5rem;
+  /* The drawing is 372 by 214. */
+  aspect-ratio: 372 / 214;
+}
+
+.mark__body {
+  fill: var(--mark-body);
+}
+
+.mark__accent {
+  fill: var(--mark-accent);
+}
+
+.page {
+  padding-block: clamp(2rem, 8vh, 5rem) 4rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 5vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+p {
+  margin: 0 0 1.5rem;
+}
+
+.lead {
+  font-size: 1.1875rem;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid var(--cta-bg);
+  border-radius: 0;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--cta-hover);
+  background: var(--cta-hover);
+}
+
+.button--quiet {
+  border-color: var(--frame);
+  background: transparent;
+  color: var(--ink);
+}
+
+.button--quiet:hover {
+  border-color: var(--ink);
+  background: transparent;
+}
+
+.identities {
+  margin: 0 0 2.5rem;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.875rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/*
+ * The disc of an identity: its colour in brig·id, and the first letter of
+ * its name. The six colours are light enough for the letter, night blue on
+ * them in both themes, to reach 7:1 on each; the frame keeps the disc
+ * visible on paper. An identity without a colour takes the page's own.
+ */
+.identity__disc {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--frame);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.identity__disc--amber,
+.identity__disc--coral,
+.identity__disc--rose,
+.identity__disc--violet,
+.identity__disc--cyan,
+.identity__disc--green {
+  color: #0b2238;
+}
+
+.identity__disc--amber {
+  background: #f2b450;
+}
+
+.identity__disc--coral {
+  background: #f59a7e;
+}
+
+.identity__disc--rose {
+  background: #f3a0bf;
+}
+
+.identity__disc--violet {
+  background: #c3b0f5;
+}
+
+.identity__disc--cyan {
+  background: #7fd6e8;
+}
+
+.identity__disc--green {
+  background: #8fdca6;
+}
+
+.identity__name {
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}

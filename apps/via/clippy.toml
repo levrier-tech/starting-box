@@ -1,0 +1,2 @@
+# Names the documentation uses as they are written everywhere else.
+doc-valid-idents = ["EdDSA", "OpenID", "SQLite", ".."]

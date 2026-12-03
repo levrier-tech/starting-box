@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="{{ language.tag() }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{% block title %}{% endblock %} · Lévrier</title>
+    <link rel="stylesheet" href="{{ crate::web::STYLE_PATH }}">
+    <link rel="icon" href="{{ crate::web::ICON_PATH }}" type="image/svg+xml">
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/">
+        {%- include "mark.html" -%}
+        <span>Lévrier</span>
+      </a>
+    </header>
+    <main class="page">
+      {%- block main %}{% endblock -%}
+    </main>
+  </body>
+</html>
