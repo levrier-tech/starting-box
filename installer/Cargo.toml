@@ -12,7 +12,7 @@ publish = false
 lexopt = "0.3"
 rustix = { version = "1", default-features = false, features = ["std", "fs"] }
 serde = { version = "1", features = ["derive"] }
-toml = { version = "0.8", default-features = false, features = ["parse"] }
+toml = { version = "1", default-features = false, features = ["parse", "serde"] }
 
 [lints.rust]
 unsafe_code = "forbid"
