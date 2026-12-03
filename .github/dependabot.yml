@@ -1,5 +1,19 @@
 version: 2
 updates:
+  # The installer's dependencies: one grouped pull request per week.
+  - package-ecosystem: "cargo"
+    directory: "/installer"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      cargo:
+        patterns:
+          - "*"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
