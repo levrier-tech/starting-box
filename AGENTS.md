@@ -20,6 +20,13 @@ Read [docs/design.md](docs/design.md) first.
   been replayed on a blank machine.
 - **The installer checks prerequisites and stops; it never installs a package
   on the host.**
+- **Nothing is compiled on the machine being installed.** The installer is
+  released as one static binary per processor, which runs on every Linux; a
+  guide never asks for a build toolchain. Keep the installer free of anything
+  that would link a library of the system.
+- **A release is a tag `vX.Y.Z`, pushed by a maintainer**, never by an agent:
+  like merging, it is a human decision. The tag must be the version in
+  `installer/Cargo.toml`.
 - **Every step is safe to run again**: look at what is in place first, change
   only the difference.
 - **Pin everything**: images by digest, charts and GitHub Actions by version
