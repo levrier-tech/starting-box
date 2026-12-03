@@ -27,6 +27,9 @@ Read [docs/design.md](docs/design.md) first.
 - **A release is a tag `vX.Y.Z`, pushed by a maintainer**, never by an agent:
   like merging, it is a human decision. The tag must be the version in
   `installer/Cargo.toml`.
+- **A service's pages are written for the person in front of them**, in
+  every language of its `i18n.rs`: what they can do there, never how the
+  service is built. A page loads nothing from another site.
 - **Every step is safe to run again**: look at what is in place first, change
   only the difference.
 - **Pin everything**: images by digest, charts and GitHub Actions by version
