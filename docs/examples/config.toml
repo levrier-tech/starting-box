@@ -1,7 +1,7 @@
 # A configuration for starting-box. See docs/configuration.md.
 
 # The one directory under which all data lives.
-data_dir = "/var/lib/starting-box"
+data_dir = "/srv/levrier"
 
 [unlock]
 # "none": keys are kept on the disk as they are.
