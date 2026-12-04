@@ -11,14 +11,14 @@ publish = false
 [dependencies]
 askama = { version = "0.14", default-features = false, features = ["derive", "std"] }
 axum = { version = "0.8", default-features = false, features = ["form", "http1", "query", "tokio"] }
-base64 = "0.22"
-ed25519-dalek = { version = "2", features = ["pem", "pkcs8"] }
-getrandom = "0.3"
+base64 = "0.23"
+ed25519-dalek = { version = "3", features = ["pem", "pkcs8"] }
+getrandom = "0.4"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots"] }
-rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite = { version = "0.40", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha2 = "0.10"
+sha2 = "0.11"
 subtle = "2"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 url = "2"

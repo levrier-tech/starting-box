@@ -89,11 +89,15 @@ impl Store {
 
     fn prepare(mut connection: Connection) -> Result<Self> {
         connection.pragma_update(None, "foreign_keys", true)?;
-        let done: usize = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        for (index, migration) in MIGRATIONS.iter().enumerate().skip(done) {
+        let done: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        // The version of a database is how many migrations it went through.
+        for (version, migration) in (1u32..).zip(MIGRATIONS) {
+            if version <= done {
+                continue;
+            }
             let transaction = connection.transaction()?;
             transaction.execute_batch(migration)?;
-            transaction.pragma_update(None, "user_version", index + 1)?;
+            transaction.pragma_update(None, "user_version", version)?;
             transaction.commit()?;
         }
         Ok(Self {
@@ -135,7 +139,7 @@ impl Store {
             |row| row.get(0),
         )?;
         transaction.execute("DELETE FROM identities WHERE account_id = ?1", [account])?;
-        for (position, identity) in identities.iter().enumerate() {
+        for (position, identity) in (0u32..).zip(identities) {
             transaction.execute(
                 "INSERT INTO identities (account_id, subject, position, name, icon, color)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
