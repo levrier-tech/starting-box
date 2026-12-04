@@ -13,6 +13,9 @@ on:
     branches: [main]
     paths:
       - apps/via/**
+      # What runs the image in a cluster is not in the image.
+      - "!apps/via/deploy/**"
+      - "!apps/via/README.md"
       - .github/workflows/via-image.yml
       - .github/workflows/publish.yml
   workflow_dispatch:
