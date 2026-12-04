@@ -1,6 +1,6 @@
 # The image of via: one static program, and nothing else.
 
-FROM rust:1.85.1-alpine3.21@sha256:4333721398de61f53ccbe53b0b855bcc4bb49e55828e8f652d7a8ac33dd0c118 AS build
+FROM rust:1.100.1-alpine3.21@sha256:ee8a7478373f5dd94e46fdea48778a0f01714a98c87103fe3906613aa39eca35 AS build
 
 # A C compiler for the two dependencies written in C, both compiled into the
 # program: SQLite, and the primitives of TLS.
