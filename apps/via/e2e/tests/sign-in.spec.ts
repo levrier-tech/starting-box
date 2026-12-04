@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SERVER, VIA } from "../playwright.config.ts";
 import { createAccount, untilItTakes, virtualAuthenticator } from "./account.ts";
-import { grantMultiIdentity } from "./server.ts";
+import { grantMultiIdentity, showsSeveralIdentities } from "./server.ts";
 
 const onTheServer = new RegExp(`^${SERVER}/continue/`);
 const backOnVia = new RegExp(`^${VIA}/`);
@@ -39,6 +39,10 @@ test("someone shows two of their identities, and via lists those two", async ({
   page,
   context,
 }) => {
+  test.skip(
+    !showsSeveralIdentities(),
+    "this server cannot show a service several identities",
+  );
   await virtualAuthenticator(context, page);
   await createAccount(page);
 
@@ -110,7 +114,8 @@ test("a server that keeps identities apart shows one, without its name", async (
   await virtualAuthenticator(context, page);
   await createAccount(page);
 
-  grantMultiIdentity(false);
+  const several = showsSeveralIdentities();
+  if (several) grantMultiIdentity(false);
   try {
     // One identity is chosen, and none for the person.
     await startSigningIn(page);
@@ -129,6 +134,6 @@ test("a server that keeps identities apart shows one, without its name", async (
     await expect(names(page)).toHaveText(["Identity"]);
     await expect(page.locator("main")).not.toContainText("Personal");
   } finally {
-    grantMultiIdentity(true);
+    if (several) grantMultiIdentity(true);
   }
 });
