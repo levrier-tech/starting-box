@@ -5,7 +5,8 @@ name: Publish
 # refers to an image by its digest, which this run prints; the commit is only
 # how a person finds it.
 #
-# A manual run does everything but publish: a rehearsal.
+# A manual run is a rehearsal: it does the same, to a registry that
+# disappears with the run.
 
 on:
   push:
@@ -36,12 +37,32 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/via
+      # A rehearsal publishes to a registry that lives as long as this job.
+      REGISTRY: ${{ github.event_name == 'push' && 'ghcr.io' || 'localhost:5000' }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: via-image-*
           merge-multiple: true
+
+      - name: Name the image
+        run: echo "IMAGE=$REGISTRY/$GITHUB_REPOSITORY_OWNER/via" >> "$GITHUB_ENV"
+
+      - name: Start a registry for the rehearsal
+        if: github.event_name != 'push'
+        run: |
+          # registry 3.1.2
+          docker run --detach --publish 127.0.0.1:5000:5000 \
+            registry@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
+          # It takes a moment to answer.
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 \
+            http://127.0.0.1:5000/v2/
+
+      - name: Sign in to the registry
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
       # Each file holds the image of one processor, under the same local
       # name: load one, give it its own name, then the other.
@@ -56,19 +77,23 @@ jobs:
           test "$(docker image inspect --format '{{.Architecture}}' "$IMAGE:$GITHUB_SHA-aarch64")" = arm64
 
       - name: Publish
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:$GITHUB_SHA-x86_64"
           docker push "$IMAGE:$GITHUB_SHA-aarch64"
           # One name that gives each machine the image of its processor.
           docker buildx imagetools create --tag "$IMAGE:$GITHUB_SHA" \
-            --annotation "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --annotation "index:org.opencontainers.image.revision=$GITHUB_SHA" \
-            --annotation "index:org.opencontainers.image.licenses=AGPL-3.0-or-later" \
             "$IMAGE:$GITHUB_SHA-x86_64" "$IMAGE:$GITHUB_SHA-aarch64"
-          digest=$(docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" --format '{{json .Manifest.Digest}}' | tr -d '"')
-          echo "Published \`$IMAGE@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The name gives both processors their image
+        run: |
+          docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA"
+          docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" --format '{{json .Manifest}}' > index.json
+          found=$(jq --raw-output '[.manifests[].platform | "\(.os)/\(.architecture)"] | sort | join(" ")' index.json)
+          test "$found" = "linux/amd64 linux/arm64"
+          digest=$(jq --raw-output .digest index.json)
           echo "$IMAGE@$digest"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "Published \`$IMAGE@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Rehearsal: nothing was published." >> "$GITHUB_STEP_SUMMARY"
+          fi
