@@ -63,6 +63,31 @@ A key for `VIA_SIGNING_KEY_FILE`:
 openssl genpkey -algorithm ed25519 -out via-signing-key.pem
 ```
 
+## Running it in a cluster
+
+`deploy/` holds what runs via in Kubernetes, in a namespace named `via`: the
+program from its published image, a volume for the database, and network
+rules. An installation adds two objects to that namespace, which hold what is
+its own:
+
+| Object                     | Key               | What it is                                         |
+| -------------------------- | ----------------- | -------------------------------------------------- |
+| ConfigMap `via`            | `public-url`      | `VIA_PUBLIC_URL`                                   |
+|                            | `issuer`          | `VIA_ISSUER`                                       |
+| Secret `via-signing-key`   | `signing-key.pem` | The key via proves who it is with                  |
+
+via waits for both before it starts.
+
+```sh
+kubectl apply --kustomize apps/via/deploy
+```
+
+The network rules let via be reached from the namespace `tunnel` only, where
+what brings people in from the internet runs, and let it reach the internet
+over https only: neither the rest of the cluster, nor the private network
+around the machine. A brig·id server on a private address needs a rule of its
+own.
+
 ## What it keeps
 
 One row per person: the brig·id server and the identifier that server gives

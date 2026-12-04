@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: via
+  namespace: via
+  labels:
+    app.kubernetes.io/name: via
+spec:
+  replicas: 1
+  # One program at a time opens the database: the old one stops before the
+  # new one starts.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: via
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: via
+    spec:
+      # via never talks to the cluster.
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: via
+          # Published by .github/workflows/publish.yml, from commit 831f2da.
+          image: ghcr.io/levrier-tech/via@sha256:1b11986f41cac11faede1c05f7c38ecdf6634b53e7f7513b58adcdc8e5cc5607
+          env:
+            - name: VIA_PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: via
+                  key: public-url
+            - name: VIA_ISSUER
+              valueFrom:
+                configMapKeyRef:
+                  name: via
+                  key: issuer
+            - name: VIA_SIGNING_KEY_FILE
+              value: /run/secrets/via/signing-key.pem
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 1
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: signing-key
+              mountPath: /run/secrets/via
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: via-data
+        - name: signing-key
+          secret:
+            secretName: via-signing-key
+            # Read by the user via runs as, and nobody else.
+            defaultMode: 0440

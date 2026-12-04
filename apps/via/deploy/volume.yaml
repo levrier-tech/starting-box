@@ -1,0 +1,11 @@
+# The database: one SQLite file. A few hundred bytes per person.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: via-data
+  namespace: via
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi

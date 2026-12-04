@@ -1,0 +1,10 @@
+# What runs via in a cluster. An installation adds its own settings on top:
+# see ../README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - network.yaml
+  - volume.yaml
+  - deployment.yaml
+  - service.yaml
