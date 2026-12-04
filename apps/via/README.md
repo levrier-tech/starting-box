@@ -88,8 +88,9 @@ which checks what a real one checks and can be told to misbehave.
 
 `e2e/` plays it with a real one: [seedling], a browser, and a passkey that
 needs no hardware. Someone creates an account on the server, signs in to via
-and sees the identities they ticked. It needs Node.js, the `seedling`
-program of a [release][seedling-releases], and via built:
+and sees there the identities the server showed: those they ticked, or one
+without its name on a server that shows one at a time. It needs Node.js, the
+`seedling` program of a [release][seedling-releases], and via built:
 
 ```sh
 cargo build

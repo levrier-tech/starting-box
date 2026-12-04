@@ -1,28 +1,36 @@
 /**
  * Once the server runs: opens it to new accounts (a new server takes them by
- * invitation, and the suite creates its own), lets it grant multi-identity
- * services, registers via on it the way its operator does on the machine,
- * then starts via with what was printed.
+ * invitation, and the suite creates its own), registers via on it the way its
+ * operator does on the machine and, on a server that can, lets via see
+ * several identities of a person, then starts via with what was printed.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { DIR, SERVER, VIA, VIA_PROGRAM } from "../playwright.config.ts";
-import { grantMultiIdentity, seedling } from "./server.ts";
+import { grantMultiIdentity, hasNoCommand, seedling } from "./server.ts";
 
 /**
  * The suite creates several accounts from one address, more than a server
  * allows a day by default. A server too old to have the setting has no such
- * limit: its command is unknown, and nothing is changed.
+ * limit, and nothing is changed.
  */
 function allowManySignUps() {
   try {
     seedling("limits", "set", "sign_ups_per_ip_per_day", "1000");
   } catch (err) {
-    const stderr = String((err as { stderr?: unknown }).stderr ?? "");
-    if (!/unrecognized subcommand 'limits'/.test(stderr)) {
-      throw new Error(`seedling limits set failed: ${stderr}`, { cause: err });
-    }
+    if (!hasNoCommand(err, "limits")) throw err;
+  }
+}
+
+/** Lets the server grant services several identities, when it can at all. */
+function allowSeveralIdentities(): boolean {
+  try {
+    seedling("multi-identity", "all");
+    return true;
+  } catch (err) {
+    if (!hasNoCommand(err, "multi-identity")) throw err;
+    return false;
   }
 }
 
@@ -55,13 +63,14 @@ async function answers(url: string): Promise<boolean> {
 export default async function setup() {
   seedling("signup", "open");
   allowManySignUps();
-  seedling("multi-identity", "all");
+  const several = allowSeveralIdentities();
+  process.env.E2E_SEVERAL_IDENTITIES = several ? "yes" : "no";
   const registered = register();
   if (!registered.client_id || !registered.client_secret) {
     throw new Error("the server did not print the registration of via");
   }
   process.env.E2E_CLIENT_ID = registered.client_id;
-  grantMultiIdentity(true);
+  if (several) grantMultiIdentity(true);
 
   const secret = path.join(DIR, "client-secret");
   fs.writeFileSync(secret, registered.client_secret, { mode: 0o600 });
