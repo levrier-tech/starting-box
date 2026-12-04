@@ -91,8 +91,26 @@ accounts and Firefox Sync, gPodder…), so those keep working, sometimes with
 fewer features. Lévrier's server does the translation; its own tools speak only
 Lévrier's protocols.
 
+Every tool signs in with brig·id, and with nothing else: no password, no
+passkey of Lévrier's own. Signing in with brig·id unlocks what the tool needs.
+
 - [Devices](devices.md): Towel, KDE Connect compatibility, actions from other
   services.
+- [Browsers](browsers.md): Firefox Sync compatibility, profiles per identity
+  or containers, open tabs on via, links sent from a phone.
+
+### What the tools share
+
+Each tool keeps its own data, in its own form. Underneath, they are meant to
+share, per account:
+
+- one list of devices, with the apps on each and the identity each belongs to;
+- the keys handed by brig·id, per identity and for the group of identities;
+- messages kept until the device they are for comes back;
+- one way to wake a device up;
+- one place to see it all: via.
+
+How far this goes is still to be designed, with the first two tools.
 
 ## Order of work
 
