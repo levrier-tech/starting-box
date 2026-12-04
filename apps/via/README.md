@@ -86,6 +86,25 @@ cargo test
 The tests play the whole sign-in against a brig·id server made up for them,
 which checks what a real one checks and can be told to misbehave.
 
+`e2e/` plays it with a real one: [seedling], a browser, and a passkey that
+needs no hardware. Someone creates an account on the server, signs in to via
+and sees the identities they ticked. It needs Node.js, the `seedling`
+program of a [release][seedling-releases], and via built:
+
+```sh
+cargo build
+cd e2e
+npm ci
+npx playwright install chromium
+SEEDLING=/path/to/seedling npx playwright test
+```
+
+The server listens on port 8080 and via on port 8090, on this machine only,
+and what they write goes to a temporary directory.
+
+[seedling]: https://github.com/brig-id/server-seedling
+[seedling-releases]: https://github.com/brig-id/server-seedling/releases
+
 To run it against a brig·id server on your machine, once registered there:
 
 ```sh

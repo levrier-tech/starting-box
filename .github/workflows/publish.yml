@@ -13,6 +13,8 @@ on:
     branches: [main]
     paths:
       - apps/via/**
+      # What plays the sign-in in a browser is not in the image.
+      - "!apps/via/e2e/**"
       - .github/workflows/via-image.yml
       - .github/workflows/publish.yml
   workflow_dispatch:

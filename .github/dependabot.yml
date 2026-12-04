@@ -37,6 +37,20 @@ updates:
     commit-message:
       prefix: "build(deps)"
 
+  # What plays the sign-in of via in a browser.
+  - package-ecosystem: "npm"
+    directory: "/apps/via/e2e"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      npm:
+        patterns:
+          - "*"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
