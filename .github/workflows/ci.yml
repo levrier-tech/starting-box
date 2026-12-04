@@ -242,6 +242,57 @@ jobs:
       - name: Test
         run: cargo test --locked
 
+  via-sign-in:
+    name: "via: sign-in with a brig·id server"
+    runs-on: ubuntu-latest
+    env:
+      # The brig·id server the sign-in is played against, as it is released.
+      SEEDLING_VERSION: v0.12.4
+      SEEDLING_SHA256: aeb17b6eefdf4537d8f234b585f74fc841cb8d70c45f5a5812f2bd56e4d04c3f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Build via
+        working-directory: apps/via
+        run: cargo build --locked
+
+      - name: Get the brig·id server
+        run: |
+          curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' \
+            --output "$RUNNER_TEMP/seedling" \
+            "https://github.com/brig-id/server-seedling/releases/download/$SEEDLING_VERSION/seedling-linux-x86_64"
+          echo "$SEEDLING_SHA256  $RUNNER_TEMP/seedling" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/seedling"
+          echo "SEEDLING=$RUNNER_TEMP/seedling" >> "$GITHUB_ENV"
+
+      - name: Install the suite and its browser
+        working-directory: apps/via/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Check the suite
+        working-directory: apps/via/e2e
+        run: npm run check
+
+      - name: Sign in
+        working-directory: apps/via/e2e
+        run: npx playwright test --trace off
+
+      - name: Keep what the browser saw
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: via-sign-in
+          path: apps/via/e2e/test-results
+          if-no-files-found: ignore
+
   via-image:
     name: via
     uses: ./.github/workflows/via-image.yml
@@ -252,7 +303,7 @@ jobs:
     # counts), so that adding a job here never means editing the ruleset.
     name: Required checks passed
     if: always()
-    needs: [installer, binaries, apply, via, via-image]
+    needs: [installer, binaries, apply, via, via-sign-in, via-image]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
