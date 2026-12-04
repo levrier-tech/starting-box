@@ -83,6 +83,17 @@ lot.
 - **Recoverable.** Backups are encrypted before they leave the machine, and a
   restore is something the installer can do, not a document to follow.
 
+## Lévrier's own tools, and compatibility
+
+Lévrier has its own tools, such as Towel, the app for a person's devices. It
+also speaks the protocols of apps people already use (KDE Connect, Mozilla
+accounts and Firefox Sync, gPodder…), so those keep working, sometimes with
+fewer features. Lévrier's server does the translation; its own tools speak only
+Lévrier's protocols.
+
+- [Devices](devices.md): Towel, KDE Connect compatibility, actions from other
+  services.
+
 ## Order of work
 
 1. Make one reference machine run, with every step scripted here from the
