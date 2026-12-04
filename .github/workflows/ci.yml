@@ -145,6 +145,36 @@ jobs:
           sudo k3s kubectl --namespace flux-system wait --for=condition=Ready gitrepository/probe --timeout=120s
           sudo k3s kubectl --namespace flux-system get gitrepository/probe
 
+      - name: via runs in the cluster
+        run: |
+          openssl genpkey -algorithm ed25519 -out signing-key.pem
+          sudo k3s kubectl apply --filename apps/via/deploy/namespace.yaml
+          # What an installation adds: its addresses, and the key of via.
+          sudo k3s kubectl --namespace via create configmap via \
+            --from-literal=public-url=https://via.example.org \
+            --from-literal=issuer=https://id.example.org
+          sudo k3s kubectl --namespace via create secret generic via-signing-key \
+            --from-file=signing-key.pem
+          sudo k3s kubectl apply --kustomize apps/via/deploy
+          sudo k3s kubectl --namespace via rollout status deployment/via --timeout=300s
+
+      - name: via answers the tunnel and nobody else
+        run: |
+          # Asks via for a page from a namespace, as a service there would.
+          ask() {
+            sudo k3s kubectl --namespace "$1" run ask --rm --attach --quiet --restart=Never \
+              --image=busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec \
+              -- wget -q -T 10 -O - "http://via.via.svc.cluster.local$2"
+          }
+          sudo k3s kubectl create namespace tunnel
+          ask tunnel /oauth-client-metadata.json | tee document.txt
+          grep -q '"client_id":"https://via.example.org/oauth-client-metadata.json"' document.txt
+          grep -q '"brigid_multi_identity":true' document.txt
+          if ask default /healthz; then
+            echo "::error::via answers a namespace that is not the tunnel."
+            exit 1
+          fi
+
       - name: What the cluster stores as secrets is encrypted
         run: |
           sudo k3s secrets-encrypt status --data-dir "$DATA_DIR/k3s" | tee status.txt
@@ -219,6 +249,8 @@ jobs:
         run: |
           sudo k3s kubectl get pods --all-namespaces --output wide || true
           sudo k3s kubectl --namespace flux-system describe pods | tail -n 200 || true
+          sudo k3s kubectl --namespace via describe pods | tail -n 80 || true
+          sudo k3s kubectl --namespace via logs deployment/via --tail 50 || true
           systemctl status k3s.service --no-pager || true
           sudo journalctl --unit k3s.service --no-pager --lines 300 || true
 
