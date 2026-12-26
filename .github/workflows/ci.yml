@@ -184,7 +184,10 @@ jobs:
         run: |
           sudo k3s kubectl get pods --all-namespaces
           sudo ss --no-header --listening --tcp --udp --numeric --processes
-          listening=$(sudo ss --no-header --listening --tcp --numeric '( sport = :80 or sport = :443 )')
+          # Loopback is left out: it is closed to other machines, and a runner
+          # of GitHub can have a proxy of its own there.
+          listening=$(sudo ss --no-header --listening --tcp --numeric \
+            '( sport = :80 or sport = :443 ) and not src 127.0.0.0/8 and not src [::1]')
           if [ -n "$listening" ]; then
             echo "::error::Something listens on port 80 or 443."
             echo "$listening"
